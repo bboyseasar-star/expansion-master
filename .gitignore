@@ -1,0 +1,5 @@
+.DS_Store
+.claude/
+.codex/
+node_modules/
+START_PROMPT.md

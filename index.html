@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="沖縄県立高校入試数学の大問2に向けた、式の展開の練習アプリです。">
+  <title>👹 高校入試対策シリーズ ～大問2・式の展開～</title>
+  <link rel="stylesheet" href="style.css">
+  <style>.work-layout{grid-template-columns:minmax(0,.88fr) minmax(560px,1.12fr)}@media(max-width:760px){.work-layout{grid-template-columns:1fr}}</style>
+  <style>.screen[hidden]{display:none!important}.handwriting-canvas{position:fixed;inset:0;width:100vw;height:100dvh;z-index:3;pointer-events:none}:is(button,a,math-field,input,textarea,select,label,[role="button"],.math-field-wrap){position:relative;z-index:4}.hint-button{width:100%;margin-bottom:12px}.support-content{flex:1}.hint-text{line-height:1.65;margin:8px 0}.distribution-visual,.formula-visual{margin:10px 0;padding:12px;background:#f7fbfe;border:1px solid #b9d9ec;border-radius:12px}.visual-title{font-weight:700;margin:0 0 5px;color:#164b6f;font-size:.9rem}.formula-line{margin:7px 0;text-align:center;overflow-x:auto}.formula-mapping{margin:6px 0 0;line-height:1.55;font-size:.88rem}.distribution-visual svg{width:100%;height:auto;display:block}.hint-arch{fill:none;stroke-width:3.2;stroke-linecap:round}.hint-arch.short{stroke:#075b8f}.hint-arch.long{stroke:#b45309}.hint-expression,.hint-paren,.hint-number,.calc-text{font-family:'Outfit','BIZ UDPGothic',sans-serif}.hint-expression{font-size:22px;font-weight:700;fill:#17222d}.hint-expression.source{fill:#075b8f}.hint-expression.target-one{fill:#075b8f}.hint-expression.target-two{fill:#92400e}.hint-paren{font-size:29px;fill:#334454}.hint-number{font-size:14px;font-weight:700}.hint-number.one{fill:#075b8f}.hint-number.two{fill:#92400e}.calc-chip{stroke-width:1.5}.calc-chip.one{fill:#e6f4fb;stroke:#86bfdc}.calc-chip.two{fill:#fff3e6;stroke:#e1a363}.calc-text{font-size:13px;font-weight:700;fill:#173d57}.handwriting-toolbar{flex:0 0 auto;border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.handwriting-toolbar>span{font-size:.85rem;color:var(--muted);display:block;margin-bottom:7px}.tool-buttons{display:flex;gap:6px}.tool-button{min-height:44px;min-width:0;flex:1;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:.82rem}.tool-button[aria-pressed="true"]{border-color:var(--primary);background:var(--primary-soft);font-weight:700}</style>
+  <script>
+    window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] } };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <main id="app" aria-live="polite">
+    <section id="home-screen" class="screen home-screen" aria-labelledby="home-title">
+      <div class="home-start">
+        <h1 id="home-title"><span class="emoji-icon" aria-hidden="true">👹</span><span>高校入試対策シリーズ<br>～大問2・式の展開～</span></h1>
+        <button id="start-button" class="button primary" type="button">▶ スタート！</button>
+        <a class="about-link" href="legal.html">このアプリについて</a>
+      </div>
+      <aside class="history-card" aria-label="学習の履歴">
+        <h2>学習の履歴</h2>
+        <div id="history-list" class="history-list"></div>
+        <div class="card-rule"></div>
+        <button id="clear-history-button" class="button danger-text" type="button">この端末の記録を消す</button>
+      </aside>
+    </section>
+
+    <section id="question-screen" class="screen work-screen" hidden aria-labelledby="question-heading">
+      <header class="work-header">
+        <button id="quit-button" class="text-button" type="button">ホームへ</button>
+        <div class="progress-area"><span id="progress-label">Q 1 / 10</span><div class="progress-track"><div id="progress-bar" class="progress-bar"></div></div></div>
+        <div id="score-label" class="score-label">正解 0</div>
+      </header>
+      <div class="work-layout">
+        <article class="question-card">
+          <p class="question-lead">次の式を展開し、同類項をまとめなさい。</p>
+          <h2 id="question-heading" class="math-display"></h2>
+          <div class="answer-area">
+            <label for="answer-field">答え</label>
+            <div class="math-field-wrap"><math-field id="answer-field" virtual-keyboard-mode="off" inputmode="latin" aria-label="式の答え"></math-field></div>
+            <p class="input-note">※半角英数字で入力してね</p>
+            <div class="keypad" aria-label="入力補助">
+              <button type="button" data-insert="x">\(x\)</button><button type="button" data-insert="y">\(y\)</button><button type="button" data-insert="^{#?}">指数</button><button type="button" data-insert="+">＋</button><button type="button" data-insert="-">－</button>
+            </div>
+          </div>
+          <div class="answer-actions"><button id="submit-button" class="button primary" type="button">決定</button><button id="next-button" class="button primary" type="button" hidden>次へ</button></div>
+        </article>
+        <aside class="support-card"><h3>ヒント・解説</h3><button id="hint-button" class="button secondary hint-button" type="button">ヒント1を見る</button><div id="support-content" class="support-content"><p>式の形を見ながら、ヒントを順に使おう。</p></div><div class="handwriting-toolbar" aria-label="手書きメモ"><span id="handwriting-status" aria-live="polite">手書きメモ</span><div class="tool-buttons"><button id="pen-button" class="tool-button" type="button" aria-pressed="false">✏️ ペン</button><button id="eraser-button" class="tool-button" type="button" aria-pressed="false" disabled>消しゴム</button><button id="clear-handwriting-button" class="tool-button" type="button" disabled>全部消す</button></div></div></aside>
+      </div>
+    </section>
+
+    <section id="result-screen" class="screen result-screen" hidden aria-labelledby="result-title">
+      <div class="result-summary"><h1 id="result-title">結果</h1><p id="result-score" class="result-score"></p><p id="result-message"></p></div>
+      <div id="review-list" class="review-list" aria-label="問題の振り返り"></div>
+      <div class="result-actions"><button id="review-button" class="button secondary" type="button">まちがいだけ復習</button><button id="again-button" class="button primary" type="button">もう一度</button><button id="result-home-button" class="button muted" type="button">ホームへ</button></div>
+    </section>
+  </main>
+  <canvas id="handwriting-canvas" class="handwriting-canvas" aria-hidden="true" hidden></canvas>
+  <dialog id="final-hint-dialog" aria-labelledby="final-hint-title"><h2 id="final-hint-title">⚠️ 次のヒントは答えだよ！</h2><p>表示すると、この問題は不正解で確定します。</p><div class="dialog-actions"><button id="cancel-final-hint" class="button muted" type="button">戻る</button><button id="confirm-final-hint" class="button danger" type="button">答えを見る</button></div></dialog>
+  <script src="https://unpkg.com/mathlive@0.98.4/dist/mathlive.min.js"></script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

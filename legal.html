@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>このアプリについて｜👹 高校入試対策シリーズ ～大問2・式の展開～</title><link rel="stylesheet" href="style.css"><style>.legal-body{overflow:hidden}.legal-page{height:100dvh;max-width:920px;margin:auto;padding:clamp(18px,4vh,42px);display:flex;flex-direction:column;gap:16px}.legal-page h1{margin:0}.tabs{display:flex;gap:8px;flex:0 0 auto}.tab{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px}.tab[aria-selected="true"]{background:var(--primary);color:#fff;border-color:var(--primary)}.tab-panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;overflow:auto;min-height:0;flex:1;line-height:1.7}.tab-panel h2:first-child{margin-top:0}.tab-panel pre{font-family:ui-monospace,monospace;white-space:pre-wrap;line-height:1.45}@media(max-width:760px){.legal-body{overflow:auto}.legal-page{height:auto;min-height:100dvh}.tab-panel{overflow:visible}}</style></head>
+<body class="legal-body"><main class="legal-page">
+  <a class="about-link" href="./">← ホーム画面に戻る</a><h1>このアプリについて</h1>
+  <div class="tabs" role="tablist" aria-label="アプリ情報"><button class="tab" id="terms-tab" role="tab" aria-selected="true" aria-controls="terms-panel">利用条件・出典・プライバシー</button><button class="tab" id="license-tab" role="tab" aria-selected="false" aria-controls="license-panel">ライセンス</button></div>
+  <section id="terms-panel" class="tab-panel" role="tabpanel" aria-labelledby="terms-tab"><h2>利用条件・出典</h2><p>本アプリは、沖縄県立高校入試数学の大問2で扱われる一般的な「式の展開」の問題構造を参考に、独自に問題を生成します。過去問の問題文、図、解説、固有の数値配置は転載していません。</p><p>数学上の事実、定理、公式、一般的な用語、定型的な問題形式について、独占的な権利を主張しません。</p><h2>プライバシー</h2><p>端末内には最高スコア、通常セットの履歴（最大20件）、直前セットの誤答復習に必要な情報だけを保存します。氏名や学校名などの個人情報は収集せず、学習記録を外部サーバーへ送信しません。</p><p>数式表示・入力とフォントのため、MathJax、MathLive、Google Fontsの配信元へ接続します。</p><h2>第三者コンポーネント</h2><ul><li>MathJax（Apache-2.0）</li><li>MathLive（MIT License）</li><li>BIZ UDPGothic / Outfit（SIL Open Font License 1.1）</li></ul><p>教育利用時の連絡は不要です。改善案の共有は任意です。</p></section>
+  <section id="license-panel" class="tab-panel" role="tabpanel" aria-labelledby="license-tab" hidden><h2>MIT License</h2><pre>MIT License
+
+Copyright (c) 2026 bboyseasar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></section>
+  <a class="about-link" href="./">← ホーム画面に戻る</a>
+</main><script>document.querySelectorAll('[role=tab]').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('[role=tab]').forEach(button=>button.setAttribute('aria-selected',String(button===tab)));document.querySelectorAll('[role=tabpanel]').forEach(panel=>panel.hidden=panel.getAttribute('aria-labelledby')!==tab.id);}));</script></body>
+</html>
