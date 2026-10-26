@@ -19,6 +19,8 @@
 - BIZ UDPGothic — SIL Open Font License 1.1、https://github.com/googlefonts/morisawa-biz-ud-gothic
 - Outfit — SIL Open Font License 1.1、https://fonts.google.com/specimen/Outfit
 
+同梱の `grader-core.js` と `nyushi-core.js` は作成者による自作の採点部品で、第三者のコードを含みません。上記のMIT Licenseの対象（作者が権利を有する独自プログラム）に含まれます。
+
 ## AI利用と教育利用
 
 実装作成にはAI支援を利用しています。問題構成・解説・プログラムのうち、作成者が必要な権利を有する部分に限って上記ライセンスを適用します。教育利用時の連絡は不要です。改善案の共有は任意です。利用による損害について、作成者は責任を負いません。

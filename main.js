@@ -1,4 +1,4 @@
-import { COURSE_ID, generateSet, generateQuestion, assessAnswer, polynomialLatex, fnv1a, hintFlowRows, formulaLatex } from './questions.js';
+import { COURSE_ID, generateSet, generateQuestion, gradeAnswer, fnv1a, hintFlowRows, formulaLatex } from './questions.js';
 function renderFormulaGuide(q,target=document.getElementById('support-content')){const guide=document.createElement('div');guide.className='formula-guide';const label=document.createElement('span');label.textContent='使う公式';const math=document.createElement('p');math.textContent=`\\[${formulaLatex(q)}\\]`;guide.append(label,math);target.append(guide);return guide;}
 function renderMathDistributionArches(q){
   const p=q.generatedParams;
@@ -67,7 +67,7 @@ function updateFourArchGeometry(root=document){
 }
 
 const KEYS={course:`nyushi-daimon2:v2:course:${COURSE_ID}`,history:`nyushi-daimon2:v2:history:${COURSE_ID}`};
-const memory={}; const $=id=>document.getElementById(id); const state={screen:'HOME',mode:'normal',questions:[],index:0,results:[],score:0,reviewRound:0};
+const memory={}; const $=id=>document.getElementById(id); const state={screen:'HOME',mode:'normal',questions:[],index:0,results:[],score:0,reviewRound:0,locked:false};
 const ink={tool:'pen',drawing:false,pointerId:null,hasMarks:false,last:null};
 function storageGet(key, fallback){try{const value=localStorage.getItem(key);return value?JSON.parse(value):fallback;}catch{return memory[key]??fallback;}}
 function storageSet(key,value){memory[key]=value;try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
@@ -81,8 +81,8 @@ function newSeed(){return fnv1a(`${Date.now()}|${performance.now()}|${state.revi
 function beginNormal(){state.mode='normal';state.questions=generateSet(newSeed());state.index=0;state.results=[];state.score=0;show('question');renderQuestion();}
 function beginReview(){const mistakes=courseData().lastMistakes||[];state.mode='review';state.reviewRound++;state.questions=mistakes.map((m,i)=>generateQuestion(fnv1a(`${m.seed}|review|${state.reviewRound}`),'review',m.slotIndex??i));state.index=0;state.results=[];state.score=0;show('question');renderQuestion();}
 function answerLatex(){return $('answer-field').getValue?.('latex') || $('answer-field').value || '';}
-function lockAnswer(value){$('answer-field').readOnly=value;$('submit-button').hidden=value;$('next-button').hidden=!value;$('hint-button').disabled=value;document.querySelectorAll('[data-insert]').forEach(b=>b.disabled=value);}
-function renderQuestion(){const q=state.questions[state.index];clearInk();$('progress-label').textContent=`Q ${state.index+1} / ${state.questions.length}`;$('score-label').textContent=`正解 ${state.score}`;$('progress-bar').style.width=`${(state.index/state.questions.length)*100}%`;$('question-heading').textContent=`\\[${q.promptParts[0].value}\\]`;$('answer-field').value='';$('answer-field').readOnly=false;$('support-content').replaceChildren(Object.assign(document.createElement('p'),{textContent:'式の形を見ながら、ヒントを順に使おう。'}));q.hintLevel=0;$('hint-button').textContent='ヒント1を見る';lockAnswer(false);safeTypeset($('question-screen'));setTimeout(()=>$('answer-field').focus(),0);}
+function lockAnswer(value){state.locked=value;state.lockedAt=value?Date.now():0;$('answer-field').readOnly=value;$('submit-button').hidden=value;$('next-button').hidden=!value;$('hint-button').disabled=value;document.querySelectorAll('[data-insert]').forEach(b=>b.disabled=value);}
+function renderQuestion(){const q=state.questions[state.index];clearInk();$('progress-label').textContent=`Q ${state.index+1} / ${state.questions.length}`;$('score-label').textContent=`正解 ${state.score}`;$('progress-bar').style.width=`${(state.index/state.questions.length)*100}%`;$('question-heading').textContent=`\\[${q.promptParts[0].value}\\]`;$('answer-field').value='';$('answer-field').readOnly=false;$('support-content').replaceChildren(Object.assign(document.createElement('p'),{textContent:'式の形を見ながら、ヒントを順に使おう。'}));q.hintLevel=0;$('hint-button').textContent='ヒント1を見る';clearAnswerNotice();lockAnswer(false);window.scrollTo(0,0);followVirtualKeyboard.update?.();safeTypeset($('question-screen'));setTimeout(()=>$('answer-field').focus(),0);}
 function appendMath(text){const p=document.createElement('p');p.className='math-line';p.textContent=text;$('support-content').append(p);safeTypeset($('support-content'));}
 function appendHintText(text){const p=document.createElement('p');p.className='hint-text';p.textContent=text;$('support-content').append(p);}
 function appendHintStep(number,title,math,note){const card=document.createElement('section');card.className='hint-step';const head=document.createElement('div');head.className='hint-step-heading';const badge=document.createElement('span');badge.className='hint-step-badge';badge.textContent=String(number);const heading=document.createElement('strong');heading.textContent=title;head.append(badge,heading);card.append(head);if(math){const line=document.createElement('p');line.className='hint-step-math';line.textContent=`\\[${math}\\]`;card.append(line);}if(note){const detail=document.createElement('p');detail.className='hint-step-note';detail.textContent=note;card.append(detail);}$('support-content').append(card);}
@@ -96,16 +96,103 @@ function renderFormulaHint(q){const {a,b}=q.generatedParams;if(q.subskillTag==='
 function renderDistributionSteps(q){renderDistributionArches(q);const p=q.generatedParams;if(q.subskillTag==='exp.distribute'){appendHintStep(1,'1本目の矢印を計算する',`${p.k}\\times(${p.a}x)=(${p.k}\\times${p.a})x=\\square x`,'数どうしをかけ、文字 x はそのまま残します。');appendHintStep(2,'2本目の矢印を計算する',`${p.k}\\times(${p.b})=\\square`,'負の数をかけるときは、先に答えの符号を決めます。');appendHintStep(3,'2つの結果を並べる','\\square x+\\square','xの項を先、数だけの項を後に書きます。符号に注意しましょう。');return;}const isTransfer=q.subskillTag==='exp.transfer';const leftSecond=isTransfer?`${p.b}y`:`${p.b}`;const rightSecond=isTransfer?`${p.d}y`:`${p.d}`;appendHintStep(1,'左の1項目を2回かける',`(${p.a}x)\\times(${p.c}x),\\qquad (${p.a}x)\\times(${rightSecond})`,'係数どうしと文字どうしに分けて計算します。');appendHintStep(2,'左の2項目を2回かける',`(${leftSecond})\\times(${p.c}x),\\qquad (${leftSecond})\\times(${rightSecond})`,'これで4つの積がそろいます。かけ忘れがないか確認しましょう。');if(isTransfer)appendHintStep(3,'同じ種類の項を見つける','x^2,\\quad xy,\\quad xy,\\quad y^2','2つの xy の項だけを足し、x²・xy・y²の順に並べます。');else appendHintStep(3,'同類項をまとめる','x^2,\\quad x,\\quad x,\\quad 1','2つの x の項の係数を足し、x²・x・定数項の順に並べます。');}
 function addFlowRow(flow,number,math,explanation,node){const row=document.createElement('div');row.className='hint-flow-row';const calc=document.createElement('div');calc.className='hint-flow-calc';const note=document.createElement('div');note.className='hint-flow-note';const badge=document.createElement('span');badge.className='hint-flow-number';badge.textContent=String(number);if(node)calc.append(node);else{const formula=document.createElement('p');formula.textContent=`\\[${math}\\]`;calc.append(formula);}const text=document.createElement('p');text.textContent=explanation;note.append(badge,text);row.append(calc,note);flow.append(row);}
 function renderHintFlow(q,stage){let flow=$('support-content').querySelector('.hint-flow');if(stage===1){$('support-content').replaceChildren();renderFormulaGuide(q);flow=document.createElement('div');flow.className='hint-flow';$('support-content').append(flow);const first=hintFlowRows(q)[0];const showArches=first.diagram||q.subskillTag==='exp.general'||q.subskillTag==='exp.transfer';if(showArches){renderMathDistributionArches(q);const diagram=$('support-content').querySelector('.distribution-visual');addFlowRow(flow,1,null,first.note,diagram);}else addFlowRow(flow,1,first.math,first.note);}else hintFlowRows(q).slice(1,2).forEach((row,index)=>addFlowRow(flow,index+2,row.math,row.note));}
-function submit(){const q=state.questions[state.index];const response=assessAnswer(answerLatex(),q);if(response.code==='INCOMPLETE_ANSWER'||response.code==='FORMAT'){appendMath(response.message);return;}finishQuestion(response,answerLatex());}
-function finishQuestion(response, raw, gaveUp=false){const q=state.questions[state.index];if(response.correct)state.score++;state.results.push({question:q,correct:response.correct,raw,code:gaveUp?'GIVE_UP':response.code});const content=$('support-content');content.replaceChildren();const title=document.createElement('p');title.className=response.correct?'feedback good':'feedback bad';title.textContent=response.correct?'正解！':'ここを確認しよう';content.append(title);if(!response.correct){if(raw)appendMath(`あなたの答え：\\(${raw}\\)`);else{const missing=document.createElement('p');missing.textContent='あなたの答え：入力なし';content.append(missing);}appendMath(`正しい答え：\\(${q.answerLatex}\\)`);const note=document.createElement('p');note.textContent=gaveUp?'答えまで確認しました。ヒントと同じ方法で計算をつなげて確認しよう。':response.message;content.append(note);renderFormulaGuide(q,content);appendMath(q.workedSolution);}else{const note=document.createElement('p');note.textContent='積をすべて処理して、同類項もきちんとまとめられたね。';content.append(note);}lockAnswer(true);safeTypeset(content);}
+// 判定の見た目（kind ごとに色と文言を分ける。途中・書き方は値の誤りと区別する）
+const VERDICT={
+  correct:{title:'○ 正解',tone:'good'},
+  negDenominator:{title:'△ 書き直そう',note:'正解には数えません。分母のマイナスを前に出して書き直そう。',tone:'partial'},
+  unfinished:{title:'× 不正解（あと一歩）',tone:'unfinished'},
+  notation:{title:'× 不正解（書き方）',tone:'notation'},
+  wrong:{title:'× 不正解',tone:'bad'}
+};
+function verdictOf(result){return VERDICT[result&&result.kind]||VERDICT.wrong;}
+function clearAnswerNotice(){const el=$('answer-notice');el.textContent='';el.className='answer-notice';el.hidden=true;}
+function showAnswerNotice(text,tone){const el=$('answer-notice');el.textContent=text;el.className=`answer-notice ${tone}`;el.hidden=!text;followVirtualKeyboard.update?.();}
+function safeGrade(q,raw){try{return gradeAnswer(q,raw);}catch(error){console.warn('採点エラー',error);return {status:'unreadable',kind:'incomplete',reason:'ERROR',message:'式の書き方を確かめよう。'};}}
+// 先頭の「=」（=x^2+9x+14）は、末尾の「=」と同じ一言にそろえる（表示だけ。採点しないことは変わらない）
+const EQUALS_MESSAGE='答えだけを書こう（= の使い方を確かめよう）。';
+// 生徒の式の表示用 LaTeX。部品の studentLatex が無いとき（使わない文字など）は、部品で読み直して安全に描き直す。読めなければ空。
+function displayLatexOf(result,raw){const own=studentMathLatex(result);if(own)return own;try{const core=window.NyushiCore;if(!raw||core.isBlank(raw))return '';return core.toLatex(core.parse(raw).ast)||'';}catch{return '';}}
+// 幅 760px 以下ではヒント欄が消えるので、お知らせ欄にも「あなたの答え」「正しい答え」を出す（CSS で狭い幅だけ表示）
+function appendNoticeAnswers(latex,blank,answerLatex){const box=document.createElement('div');box.className='notice-answers';const mine=document.createElement('p');mine.textContent=latex?`あなたの答え：\\(${latex}\\)`:(blank?'あなたの答え：入力なし':'あなたの答え：（式として読めませんでした）');const right=document.createElement('p');right.textContent=`正しい答え：\\(${answerLatex}\\)`;box.append(mine,right);$('answer-notice').append(box);safeTypeset($('answer-notice'));followVirtualKeyboard.update?.();}
+function submit(){
+  if(state.locked||state.screen!=='question')return;
+  const q=state.questions[state.index];
+  const raw=answerLatex();
+  const result=safeGrade(q,raw);
+  // 空欄・書きかけは採点しない・消費しない・ロックしない・記録しない
+  if(result.status==='empty'||result.status==='unreadable'||window.NyushiCore?.consumes?.(result)===false){showAnswerNotice(/^\s*=/.test(raw)?EQUALS_MESSAGE:(result.message||'答えを入力してから決定しよう。'),'incomplete');$('answer-field').focus();return;}
+  finishQuestion(result);
+}
+function studentMathLatex(result){return result&&typeof result.studentLatex==='string'&&result.studentLatex?result.studentLatex:'';}
+function appendStudentAnswer(content,latex,blank){if(latex){appendMath(`あなたの答え：\\(${latex}\\)`);return;}const p=document.createElement('p');p.textContent=blank?'あなたの答え：入力なし':'あなたの答え：（式として読めませんでした）';content.append(p);}
+function finishQuestion(response, gaveUp=false){
+  const q=state.questions[state.index];
+  const raw=answerLatex();
+  const correct=!gaveUp&&response.status==='correct';
+  // ギブアップのときも、入力があれば安全に描き直した式だけを表示する
+  const shown=gaveUp?(window.NyushiCore?.isBlank?.(raw)!==false?null:safeGrade(q,raw)):response;
+  const studentLatex=displayLatexOf(shown,raw);
+  const blank=!raw||window.NyushiCore?.isBlank?.(raw)!==false;
+  const verdict=gaveUp?VERDICT.wrong:verdictOf(response);
+  if(correct)state.score++;
+  $('score-label').textContent=`正解 ${state.score}`;
+  state.results.push({question:q,correct,status:gaveUp?'wrong':response.status,kind:gaveUp?'wrong':response.kind,studentLatex,blank,code:gaveUp?'GIVE_UP':response.code});
+  const content=$('support-content');content.replaceChildren();
+  const title=document.createElement('p');title.className=`feedback ${verdict.tone}`;title.textContent=verdict.title;content.append(title);
+  const baseMessage=gaveUp?'答えまで確認しました。ヒントと同じ方法で計算をつなげて確認しよう。':(correct?'積をすべて処理して、同類項もきちんとまとめられたね。':(response.message||''));
+  const message=[verdict.note,baseMessage].filter(Boolean).join(' ');
+  showAnswerNotice(correct||!message?verdict.title:`${verdict.title}　${message}`,verdict.tone);
+  if(!correct)appendNoticeAnswers(studentLatex,blank,q.answerLatex);
+  if(!correct){appendStudentAnswer(content,studentLatex,blank);appendMath(`正しい答え：\\(${q.answerLatex}\\)`);const note=document.createElement('p');note.className=`feedback-note ${verdict.tone}`;note.textContent=message;content.append(note);renderFormulaGuide(q,content);appendMath(q.workedSolution);}
+  else{const note=document.createElement('p');note.textContent=message;content.append(note);}
+  lockAnswer(true);safeTypeset(content);
+}
 function hint(){const q=state.questions[state.index];if(q.hintLevel===2){$('final-hint-dialog').showModal();return;}q.hintLevel++;renderHintFlow(q,q.hintLevel);$('hint-button').textContent=q.hintLevel===1?'ヒント2を見る':'答えを見る';safeTypeset($('support-content'));}
-function finalHint(){const q=state.questions[state.index];$('final-hint-dialog').close();q.hintLevel=3;finishQuestion({correct:false,code:'GIVE_UP',message:''},answerLatex(),true);}
-function next(){if(state.index<state.questions.length-1){state.index++;renderQuestion();return;}finishSet();}
+function finalHint(){const q=state.questions[state.index];$('final-hint-dialog').close();q.hintLevel=3;finishQuestion({status:'wrong',kind:'wrong',code:'GIVE_UP',message:''},true);}
+// 採点から NEXT_GUARD_MS の間は「次へ」を受け付けない（Enter のすばやい2回押しで判定を見ないまま進むのを防ぐ）
+const NEXT_GUARD_MS=500;
+function next(){if(state.screen!=='question'||!state.locked||Date.now()-(state.lockedAt||0)<NEXT_GUARD_MS)return;if(state.index<state.questions.length-1){state.index++;renderQuestion();return;}finishSet();}
 function finishSet(){const misses=state.results.filter(r=>!r.correct);if(state.mode==='normal'){const course=courseData();course.bestScore=Math.max(course.bestScore,state.score);course.lastMistakes=misses.map((r,i)=>({seed:r.question.seed,templateId:r.question.templateId,subskillTag:r.question.subskillTag,slotIndex:state.results.indexOf(r)}));storageSet(KEYS.course,course);const history=storageGet(KEYS.history,[]);history.unshift({at:Date.now(),score:state.score,total:state.questions.length,cleared:state.score>=9});storageSet(KEYS.history,history.slice(0,20));}renderResult();show('result');}
-function renderResult(){const isReview=state.mode==='review';$('result-score').textContent=`${state.score} / ${state.questions.length} 問 正解`;$('result-message').textContent=isReview?(state.score===state.questions.length?'すべて正解！復習完了です。':'まちがえた問題は、別の数値で続けて練習できます。'):(state.score>=9?'クリア！この調子で計算の正確さを保とう。':'結果を見て、まちがえた型を復習しよう。');const list=$('review-list');list.replaceChildren();for(const [i,r] of state.results.entries()){const card=document.createElement('article');card.className=`review-item ${r.correct?'correct':'incorrect'}`;const heading=document.createElement('h2');heading.textContent=`Q${i+1}　${r.correct?'○ 正解':'× 確認'}`;card.append(heading);const prompt=document.createElement('p');prompt.textContent=`問題：\\(${r.question.promptParts[0].value}\\)`;card.append(prompt);const answer=document.createElement('p');answer.textContent=r.raw?`あなたの答え：\\(${r.raw}\\)　 正答：\\(${r.question.answerLatex}\\)`:`あなたの答え：入力なし　 正答：\\(${r.question.answerLatex}\\)`;card.append(answer);list.append(card);}$('review-button').hidden=!state.results.some(r=>!r.correct);safeTypeset($('result-screen'));}
+function renderResult(){const isReview=state.mode==='review';$('result-score').textContent=`${state.score} / ${state.questions.length} 問 正解`;$('result-message').textContent=isReview?(state.score===state.questions.length?'すべて正解！復習完了です。':'まちがえた問題は、別の数値で続けて練習できます。'):(state.score>=9?'クリア！この調子で計算の正確さを保とう。':'結果を見て、まちがえた型を復習しよう。');const list=$('review-list');list.replaceChildren();for(const [i,r] of state.results.entries()){const card=document.createElement('article');card.className=`review-item ${r.correct?'correct':'incorrect'}`;const heading=document.createElement('h2');heading.textContent=`Q${i+1}　${r.correct?VERDICT.correct.title:verdictOf(r).title}`;card.append(heading);const prompt=document.createElement('p');prompt.textContent=`問題：\\(${r.question.promptParts[0].value}\\)`;card.append(prompt);const answer=document.createElement('p');answer.className='review-answer';answer.textContent=`あなたの答え：${r.studentLatex?`\\(${r.studentLatex}\\)`:(r.blank?'入力なし':'（式として読めませんでした）')}`;const right=document.createElement('p');right.className='review-answer';right.textContent=`正答：\\(${r.question.answerLatex}\\)`;card.append(answer,right);list.append(card);}$('review-button').hidden=!state.results.some(r=>!r.correct);safeTypeset($('result-screen'));}
 function quit(){if(state.screen==='question'&&state.mode==='normal'&&state.index>0){const history=storageGet(KEYS.history,[]);history.unshift({at:Date.now(),score:state.score,total:state.questions.length,cleared:false});storageSet(KEYS.history,history.slice(0,20));}show('home');renderHistory();}
-function normalizeFieldOnComposition(){const mf=$('answer-field');mf.setAttribute('inputmode','latin');mf.addEventListener('compositionend',()=>{const latex=answerLatex();const normalized=latex.replace(/[０-９]/g,s=>String.fromCharCode(s.charCodeAt(0)-0xFEE0)).replace(/[ｘＸ]/g,'x').replace(/[ｙＹ]/g,'y').replace(/[＋]/g,'+').replace(/[－ー−]/g,'-').replace(/[×]/g,'\\times ');if(normalized!==latex)mf.value=normalized;});}
 function inkContext(){return $('handwriting-canvas').getContext('2d');}function resizeInk(){const canvas=$('handwriting-canvas'),dpr=devicePixelRatio||1,copy=document.createElement('canvas');copy.width=canvas.width;copy.height=canvas.height;copy.getContext('2d').drawImage(canvas,0,0);canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;const ctx=inkContext();ctx.setTransform(1,0,0,1,0,0);if(copy.width)ctx.drawImage(copy,0,0,canvas.width,canvas.height);ctx.setTransform(dpr,0,0,dpr,0,0);}function clearInk(){const canvas=$('handwriting-canvas');inkContext().clearRect(0,0,canvas.width,canvas.height);ink.hasMarks=false;$('eraser-button').disabled=true;$('clear-handwriting-button').disabled=true;}function setInkTool(tool){ink.tool=tool;$('pen-button').setAttribute('aria-pressed',String(tool==='pen'));$('eraser-button').setAttribute('aria-pressed',String(tool==='eraser'));$('handwriting-status').textContent=tool==='pen'?'書き込み中':'消しゴム中';}function drawInk(x,y,first=false){const ctx=inkContext();ctx.globalCompositeOperation=ink.tool==='eraser'?'destination-out':'source-over';ctx.lineWidth=ink.tool==='eraser'?23:3;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(ink.last?.x??x,ink.last?.y??y);ctx.lineTo(x,y);ctx.stroke();if(first){ctx.beginPath();ctx.arc(x,y,ctx.lineWidth/2,0,Math.PI*2);ctx.fill();}ink.last={x,y};ink.hasMarks=true;$('eraser-button').disabled=false;$('clear-handwriting-button').disabled=false;}
-function setupHandwriting(){const protectedSelector='button, math-field, input, textarea, select, a, [role="button"], label, .math-field-wrap';const stop=event=>{if(event.pointerId===ink.pointerId){ink.drawing=false;ink.pointerId=null;ink.last=null;}};resizeInk();addEventListener('resize',resizeInk);document.addEventListener('pointerdown',event=>{if(state.screen!=='question'||event.target.closest(protectedSelector))return;ink.drawing=true;ink.pointerId=event.pointerId;event.preventDefault();drawInk(event.clientX,event.clientY,true);},{capture:true});document.addEventListener('pointermove',event=>{if(!ink.drawing||event.pointerId!==ink.pointerId)return;const under=document.elementFromPoint(event.clientX,event.clientY);if(under?.closest(protectedSelector)){stop(event);return;}event.preventDefault();drawInk(event.clientX,event.clientY);},{capture:true});document.addEventListener('pointerup',stop,{capture:true});document.addEventListener('pointercancel',stop,{capture:true});$('pen-button').addEventListener('click',()=>setInkTool('pen'));$('eraser-button').addEventListener('click',()=>setInkTool('eraser'));$('clear-handwriting-button').addEventListener('click',clearInk);setInkTool('pen');}
-function init(){renderHistory();show('home');normalizeFieldOnComposition();setupHandwriting();$('start-button').addEventListener('click',beginNormal);$('clear-history-button').addEventListener('click',()=>{if(confirm('このアプリの学習記録を消します。よろしいですか？')){storageRemove(KEYS.course);storageRemove(KEYS.history);renderHistory();}});$('submit-button').addEventListener('click',submit);$('next-button').addEventListener('click',next);$('hint-button').addEventListener('click',hint);$('confirm-final-hint').addEventListener('click',finalHint);$('cancel-final-hint').addEventListener('click',()=>$('final-hint-dialog').close());$('quit-button').addEventListener('click',quit);$('result-home-button').addEventListener('click',quit);$('again-button').addEventListener('click',beginNormal);$('review-button').addEventListener('click',beginReview);document.querySelectorAll('[data-insert]').forEach(button=>button.addEventListener('click',()=>{const mf=$('answer-field');const text=button.dataset.insert;try{mf.executeCommand(['insert',text]);}catch{try{mf.insert(text);}catch{}}mf.focus();}));window.addEventListener('error',event=>console.warn('画面処理エラー',event.error));}
+function setupHandwriting(){const protectedSelector='button, math-field, input, textarea, select, a, [role="button"], label, .math-field-wrap, .ML__keyboard, .ML__keyboard *, [class^="MLK__"], [class*=" MLK__"]';const stop=event=>{if(event.pointerId===ink.pointerId){ink.drawing=false;ink.pointerId=null;ink.last=null;}};resizeInk();addEventListener('resize',resizeInk);document.addEventListener('pointerdown',event=>{if(state.screen!=='question'||event.target.closest(protectedSelector))return;const toolbar=document.querySelector('.handwriting-toolbar');if(!toolbar||!toolbar.getClientRects().length)return; // ツールバーが出ていない（狭い幅）ときは手書きしない
+ink.drawing=true;ink.pointerId=event.pointerId;event.preventDefault();drawInk(event.clientX,event.clientY,true);},{capture:true});document.addEventListener('pointermove',event=>{if(!ink.drawing||event.pointerId!==ink.pointerId)return;const under=document.elementFromPoint(event.clientX,event.clientY);if(under?.closest(protectedSelector)){stop(event);return;}event.preventDefault();drawInk(event.clientX,event.clientY);},{capture:true});document.addEventListener('pointerup',stop,{capture:true});document.addEventListener('pointercancel',stop,{capture:true});$('pen-button').addEventListener('click',()=>setInkTool('pen'));$('eraser-button').addEventListener('click',()=>setInkTool('eraser'));$('clear-handwriting-button').addEventListener('click',clearInk);setInkTool('pen');}
+// ===== 共通の小さな部品（大問2シリーズ8本でそろえる） =====
+// 入力欄の「決定」を、実キーの Enter（GraderCore.setupMathField の onEnter）と、仮想キーボードの ↵（MathLive の change）の
+// 両方で受ける。↵ は keydown を出さないため change で拾う。change は欄からフォーカスが外れたときにも出るので、
+// 欄にフォーカスがあるときだけ受ける。同じ操作で両方が来ても、400ms 以内の2回目は無視して二重採点を防ぐ。
+function bindMathFieldSubmit(mf,onSubmit){
+  if(!mf||mf.dataset.submitBound)return;mf.dataset.submitBound='1';
+  let last=0;const fire=()=>{const now=Date.now();if(now-last<400)return;last=now;onSubmit();};
+  if(window.GraderCore)window.GraderCore.setupMathField(mf,{onEnter:event=>{if(!event.repeat)fire();}});
+  mf.addEventListener('change',()=>{const focused=typeof mf.hasFocus==='function'?mf.hasFocus():document.activeElement===mf;if(focused)fire();});
+}
+// 仮想キーボードが出ている間は、<html> に vk-open を付けて高さ固定をゆるめ（CSS 側）、
+// getTargets() が返す要素（入力欄・判定・決定ボタン）がキーボードの上に見えるようにスクロールする。閉じたら先頭へ戻す。
+function followVirtualKeyboard(getTargets){
+  const vk=window.mathVirtualKeyboard;if(!vk||followVirtualKeyboard.bound)return;followVirtualKeyboard.bound=true;
+  followVirtualKeyboard.getTargets=getTargets;
+  const update=()=>{
+    const h=Math.round(vk.boundingRect?.height||0),open=vk.visible!==false&&h>0,root=document.documentElement;
+    const was=root.classList.contains('vk-open');root.classList.toggle('vk-open',open);root.style.setProperty('--vk-height',`${open?h:0}px`);
+    if(!open){if(was)window.scrollTo(0,0);return;}
+    requestAnimationFrame(()=>{
+      const els=(followVirtualKeyboard.getTargets()||[]).filter(e=>e&&e.getClientRects().length);if(!els.length)return; // 隠れている要素（rect が 0,0）は除く
+      const rects=els.map(e=>e.getBoundingClientRect()),top=Math.min(...rects.map(r=>r.top)),bottom=Math.max(...rects.map(r=>r.bottom));
+      const visibleBottom=window.innerHeight-h-8;let dy=0;
+      if(bottom>visibleBottom)dy=bottom-visibleBottom;if(top-dy<8)dy=top-8;
+      if(dy)window.scrollBy(0,dy);
+    });
+  };
+  // 0.98.4 では開いたときに geometrychange が出ないことがある（閉じたときだけ出る）ので、toggle でも測り直す
+  vk.addEventListener('geometrychange',update);vk.addEventListener('virtual-keyboard-toggle',()=>{update();setTimeout(update,350);});window.addEventListener('resize',update);
+  followVirtualKeyboard.update=update;
+}
+// 入力欄は1回だけ設定する（問題ごとに呼ぶと Enter が重なって二重採点になる）。値の書き戻しはしない。
+// 答えたあと（ロック中）の Enter・↵ は「次へ」。
+function setupAnswerField(){const mf=$('answer-field');try{mf.mathModeSpace='\\:';}catch{}bindMathFieldSubmit(mf,()=>{if(state.screen!=='question')return;if(state.locked)next();else submit();});mf.addEventListener('input',event=>{if(event&&event.inputType==='insertLineBreak')return; /* ↵ の後に来る input では一言を消さない */if(!state.locked)clearAnswerNotice();});followVirtualKeyboard(()=>[document.querySelector('.math-field-wrap'),$('answer-notice'),document.querySelector('.answer-actions')]);}
+// ボタンの式を入れる。#0 の枠があればカーソルを枠の中へ入れる。
+function insertLatex(mf,latex){if(!mf||state.locked)return;const options={selectionMode:'placeholder',focus:true};try{mf.insert(latex,options);}catch{try{mf.executeCommand(['insert',latex,options]);}catch{}}mf.focus();}
+function init(){renderHistory();show('home');setupAnswerField();setupHandwriting();$('start-button').addEventListener('click',beginNormal);$('clear-history-button').addEventListener('click',()=>{if(confirm('このアプリの学習記録を消します。よろしいですか？')){storageRemove(KEYS.course);storageRemove(KEYS.history);renderHistory();}});$('submit-button').addEventListener('click',submit);$('next-button').addEventListener('click',next);$('hint-button').addEventListener('click',hint);$('confirm-final-hint').addEventListener('click',finalHint);$('cancel-final-hint').addEventListener('click',()=>$('final-hint-dialog').close());$('quit-button').addEventListener('click',quit);$('result-home-button').addEventListener('click',quit);$('again-button').addEventListener('click',beginNormal);$('review-button').addEventListener('click',beginReview);document.querySelectorAll('[data-insert]').forEach(button=>button.addEventListener('click',()=>insertLatex($('answer-field'),button.dataset.insert)));window.addEventListener('error',event=>console.warn('画面処理エラー',event.error));}
 window.addEventListener('DOMContentLoaded',init);

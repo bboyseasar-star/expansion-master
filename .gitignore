@@ -3,3 +3,8 @@
 .codex/
 node_modules/
 START_PROMPT.md
+# 公開しない社内記録
+SPEC.md
+ANSWER_QA.md
+LEGAL_REVIEW.md
+tests.mjs
